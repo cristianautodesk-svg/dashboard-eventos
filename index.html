@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ficha de Evento · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{
+  --bg:#050B17; --bg2:#081424; --panel:#0E1A2B; --panel2:#13223A;
+  --line:#1E2E45; --line2:#2C3F5C;
+  --gold:#4FBDF5; --gold-soft:#86D4FA; --champ:#EAF3FB;
+  --cream:#E6EEF7; --muted:#93A6C0; --muted2:#62758F;
+  --wine:#7B5BE0; --wine-soft:#9D80F2;
+  --sage:#56CF97; --amber:#E5B057; --teal:#38C6F4;
+  --ok:#56CF97; --warn:#E5B057; --gap:#F0707A;
+  --grad:linear-gradient(135deg,#3FA9F5 0%,#5C73F3 52%,#8A63E8 100%);
+  --shadow:0 18px 50px -22px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:
+  radial-gradient(1200px 700px at 80% -10%, rgba(79,189,245,.13), transparent 55%),
+  radial-gradient(900px 600px at -5% 110%, rgba(123,91,224,.13), transparent 55%),
+  var(--bg);
+  color:var(--cream); font-family:'Outfit',system-ui,sans-serif; min-height:100vh;
+  -webkit-font-smoothing:antialiased;}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 22px 90px}
+
+/* Header */
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:30px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;gap:4px}
+.kicker{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(30px,5vw,46px);line-height:.98;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--gold-soft);font-weight:500}
+.sub{color:var(--muted);font-size:14px;max-width:520px;margin-top:8px}
+.headnote{color:var(--muted2);font-size:12px;text-align:right;max-width:240px;line-height:1.5}
+
+/* Upload */
+.uploads{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+@media(max-width:760px){.uploads{grid-template-columns:1fr}}
+.drop{position:relative;border:1.5px dashed var(--line2);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--bg2));
+  padding:22px;cursor:pointer;transition:.18s;display:flex;gap:16px;align-items:center}
+.drop:hover,.drop.drag{border-color:var(--gold);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.drop .ic{width:46px;height:46px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;
+  background:rgba(79,189,245,.12);border:1px solid var(--line2);font-size:20px}
+.drop .t{font-weight:600;font-size:15px}
+.drop .d{color:var(--muted);font-size:12.5px;margin-top:3px}
+.drop input{display:none}
+.drop.loaded{border-style:solid;border-color:var(--sage)}
+.drop.loaded .ic{background:rgba(127,160,122,.16);border-color:rgba(127,160,122,.5)}
+.fname{color:var(--gold-soft);font-size:12.5px;margin-top:4px;font-weight:500;word-break:break-all}
+
+/* Layout sections */
+section{margin-top:30px}
+.sec-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.sec-h h2{font-family:'Fraunces',serif;font-weight:600;font-size:22px;letter-spacing:-.01em}
+.sec-h .ln{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.sec-h .tag{font-size:11px;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase}
+
+/* Event banner */
+.event{background:
+   linear-gradient(135deg, rgba(79,189,245,.12), transparent 60%),
+   var(--panel);
+  border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:18px;position:relative;overflow:hidden}
+.event::before{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:var(--grad)}
+@media(max-width:760px){.event{grid-template-columns:1fr 1fr}}
+.event .ev-main{grid-column:1;display:flex;flex-direction:column;gap:6px}
+.event .lbl{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.event .ev-name{font-family:'Fraunces',serif;font-size:26px;font-weight:600;line-height:1.05;color:var(--champ)}
+.event .ev-cell{display:flex;flex-direction:column;gap:5px;justify-content:center;border-left:1px solid var(--line);padding-left:18px}
+@media(max-width:760px){.event .ev-cell{border-left:none;padding-left:0}}
+.event .ev-val{font-size:19px;font-weight:600}
+.event .ev-val.big{font-family:'Fraunces',serif;font-size:30px;color:var(--gold-soft)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--gold)}
+.kpi.k-x::after{background:var(--muted2)}
+.kpi.k-num::after{background:var(--teal)}
+.kpi.k-txt::after{background:var(--amber)}
+.kpi.k-note::after{background:var(--wine-soft)}
+.kpi.k-sec::after{background:var(--sage)}
+.kpi .n{font-family:'Fraunces',serif;font-size:30px;font-weight:600;line-height:1}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-top:6px;letter-spacing:.02em}
+
+/* X toggle */
+.xtoggle{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:8px 8px 8px 14px;font-size:12.5px;color:var(--muted)}
+.xtoggle b{color:var(--cream)}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:none;border:none;color:var(--muted);font-family:inherit;font-size:12px;padding:7px 12px;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--gold);color:#06121f;font-weight:600}
+
+/* Charts */
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+@media(max-width:820px){.charts{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--gold-soft);text-transform:uppercase;margin-bottom:16px}
+.bars{display:flex;flex-direction:column;gap:11px}
+.barrow{display:grid;grid-template-columns:160px 1fr 42px;align-items:center;gap:10px;font-size:13px}
+@media(max-width:520px){.barrow{grid-template-columns:110px 1fr 34px}}
+.barrow .nm{color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.barrow .tr{height:9px;background:var(--bg2);border-radius:6px;overflow:hidden}
+.barrow .fl{height:100%;border-radius:6px;background:var(--grad);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.barrow .vv{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+.donutwrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.donut{width:170px;height:170px;border-radius:50%;position:relative;display:grid;place-items:center}
+.donut::before{content:"";position:absolute;inset:26px;border-radius:50%;background:var(--panel)}
+.donut .center{position:relative;text-align:center}
+.donut .center .t{font-family:'Fraunces',serif;font-size:30px;font-weight:600}
+.donut .center .s{font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.legend{display:flex;flex-direction:column;gap:8px;width:100%}
+.legend .li{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted)}
+.legend .dot{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+.legend .li b{color:var(--cream);margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* Filters + table */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:11px 14px;color:var(--cream);font-family:inherit;font-size:14px}
+.search::placeholder{color:var(--muted2)}
+.search:focus{outline:none;border-color:var(--gold)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:20px;
+  padding:8px 14px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s}
+.chip:hover{border-color:var(--line2);color:var(--cream)}
+.chip.on{background:var(--gold);color:#06121f;border-color:var(--gold);font-weight:600}
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.secgroup{border-top:1px solid var(--line)}
+.secgroup:first-child{border-top:none}
+.secbar{display:flex;align-items:center;gap:10px;padding:13px 20px;background:var(--panel2);cursor:pointer;user-select:none}
+.secbar .sname{font-weight:600;font-size:13.5px;letter-spacing:.03em;color:var(--gold-soft);text-transform:uppercase}
+.secbar .scount{margin-left:auto;font-size:12px;color:var(--muted);background:var(--bg2);padding:3px 10px;border-radius:20px}
+.secbar .arr{color:var(--muted2);transition:.2s;font-size:12px}
+.secbar.open .arr{transform:rotate(90deg)}
+.items{display:none}
+.secgroup.open .items{display:block}
+.item{display:grid;grid-template-columns:1fr 80px 1.1fr;gap:12px;align-items:center;padding:11px 20px;border-top:1px solid rgba(58,48,36,.5);font-size:13.5px}
+@media(max-width:520px){.item{grid-template-columns:1fr 56px;}.item .note{grid-column:1/-1;padding-left:0}}
+.item .pname{color:var(--cream)}
+.item .qty{justify-self:start}
+.q-badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;font-variant-numeric:tabular-nums;display:inline-block}
+.q-num{background:rgba(94,155,155,.16);color:#9fd3d3;border:1px solid rgba(94,155,155,.35)}
+.q-x{background:rgba(138,124,99,.14);color:var(--muted);border:1px solid var(--line2)}
+.q-txt{background:rgba(216,162,74,.14);color:#e2bd76;border:1px solid rgba(216,162,74,.35)}
+.item .note{color:var(--muted2);font-size:12.5px;font-style:italic}
+
+/* Menu cross-check */
+.menu-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+@media(max-width:820px){.menu-grid{grid-template-columns:1fr}}
+textarea.menuin{width:100%;min-height:200px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:14px;color:var(--cream);font-family:inherit;font-size:13.5px;line-height:1.55;resize:vertical}
+textarea.menuin:focus{outline:none;border-color:var(--gold)}
+.menu-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.btn{background:var(--grad);color:#fff;border:none;border-radius:11px;padding:12px 20px;font-family:inherit;
+  font-weight:600;font-size:14px;cursor:pointer;transition:.15s;box-shadow:0 8px 22px -10px rgba(63,169,245,.6)}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:none;border:1px solid var(--line2);color:var(--muted)}
+.btn.ghost:hover{color:var(--cream);border-color:var(--gold)}
+.linklike{background:none;border:none;color:var(--gold);font-family:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cc-empty{color:var(--muted2);font-size:13.5px;line-height:1.6}
+.cc-block{margin-bottom:18px}
+.cc-block:last-child{margin-bottom:0}
+.cc-title{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;margin-bottom:10px}
+.cc-title .pill{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600}
+.cc-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid rgba(58,48,36,.5);font-size:13.5px}
+.cc-row:first-of-type{border-top:none}
+.cc-row .mk{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:6px}
+.cc-row .cn{color:var(--cream)}
+.cc-row .cw{color:var(--muted2);font-size:12px}
+.dot-ok{background:var(--ok)} .dot-gap{background:var(--gap)} .dot-warn{background:var(--warn)}
+.pill-ok{background:rgba(134,178,126,.16);color:var(--ok);border:1px solid rgba(134,178,126,.4)}
+.pill-gap{background:rgba(207,111,111,.16);color:var(--gap);border:1px solid rgba(207,111,111,.4)}
+.pill-warn{background:rgba(224,168,76,.16);color:var(--warn);border:1px solid rgba(224,168,76,.4)}
+
+.note-disc{margin-top:14px;font-size:11.5px;color:var(--muted2);line-height:1.5;font-style:italic}
+
+/* Empty / hidden */
+.hidden{display:none!important}
+.placeholder{text-align:center;color:var(--muted2);padding:60px 20px;font-size:14px;line-height:1.7}
+.placeholder .big{font-family:'Fraunces',serif;font-size:24px;color:var(--muted);font-style:italic;margin-bottom:8px;display:block}
+footer{margin-top:60px;text-align:center;color:var(--muted2);font-size:11.5px;border-top:1px solid var(--line);padding-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <span class="kicker">Banquetera · Antonia García de Vicente</span>
+      <h1>Ficha de <em>Evento</em></h1>
+      <p class="sub">Sube tu planilla y visualiza al instante todo lo que pide el evento. Cruza el menú con la planilla para detectar tragos, copas o utensilios que faltan.</p>
+    </div>
+    <div class="headnote">Todo el procesamiento ocurre en tu navegador. Tus archivos no se suben a ningún servidor.</div>
+  </header>
+
+  <!-- Uploads -->
+  <div class="uploads">
+    <label class="drop" id="dropXlsx">
+      <div class="ic">📊</div>
+      <div>
+        <div class="t">Planilla del evento (Excel)</div>
+        <div class="d">Arrastra o haz clic · .xlsx / .xls</div>
+        <div class="fname hidden" id="fnameXlsx"></div>
+      </div>
+      <input type="file" id="fileXlsx" accept=".xlsx,.xls">
+    </label>
+
+    <label class="drop" id="dropMenu">
+      <div class="ic">🍸</div>
+      <div>
+        <div class="t">Menú del evento (Word / texto)</div>
+        <div class="d">Arrastra o haz clic · .docx / .txt · o pégalo abajo</div>
+        <div class="fname hidden" id="fnameMenu"></div>
+      </div>
+      <input type="file" id="fileMenu" accept=".docx,.txt">
+    </label>
+  </div>
+
+  <!-- Placeholder -->
+  <div id="placeholder" class="placeholder">
+    <span class="big">Sube la planilla para comenzar</span>
+    Reconoce automáticamente las secciones (Cocina, Bar, Cristalería, Cubertería, Vajilla, Mantelería, Mobiliario, Líquidos…) y separa lo que tiene cantidad de lo que está marcado con X.
+  </div>
+
+  <!-- Results -->
+  <div id="results" class="hidden">
+
+    <!-- Event banner -->
+    <section>
+      <div class="event" id="eventBanner"></div>
+    </section>
+
+    <!-- KPIs -->
+    <section>
+      <div class="sec-h"><h2>Resumen</h2><div class="ln"></div>
+        <div class="xtoggle">
+          ¿Qué significa <b>&nbsp;X&nbsp;</b> en tu planilla?
+          <div class="seg" id="xseg">
+            <button data-x="pending" class="on">Sin cantidad / pendiente</button>
+            <button data-x="needed">Sí se necesita</button>
+          </div>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <!-- Charts -->
+    <section>
+      <div class="sec-h"><h2>Visualización</h2><div class="ln"></div><span class="tag">por sección</span></div>
+      <div class="charts">
+        <div class="card">
+          <h3>Productos por sección</h3>
+          <div class="bars" id="barChart"></div>
+        </div>
+        <div class="card">
+          <h3>Tipo de cantidad</h3>
+          <div class="donutwrap">
+            <div class="donut" id="donut"><div class="center"><div class="t" id="donutTotal">0</div><div class="s">ítems</div></div></div>
+            <div class="legend" id="donutLegend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detail table -->
+    <section>
+      <div class="sec-h"><h2>Detalle completo</h2><div class="ln"></div><span class="tag" id="itemTotal"></span></div>
+      <div class="toolbar">
+        <input class="search" id="search" placeholder="Buscar producto…">
+        <div class="chips" id="chips">
+          <button class="chip on" data-f="all">Todos</button>
+          <button class="chip" data-f="num">Con cantidad</button>
+          <button class="chip" data-f="x">Marcados X</button>
+          <button class="chip" data-f="txt">Medida / nota</button>
+          <button class="chip" data-f="note">Con observación</button>
+        </div>
+      </div>
+      <div class="tablebox" id="tablebox"></div>
+    </section>
+
+    <!-- Menu cross-check -->
+    <section>
+      <div class="sec-h"><h2>Cruce menú ↔ planilla</h2><div class="ln"></div><span class="tag">tragos · copas · insumos</span></div>
+      <div class="menu-grid">
+        <div class="card">
+          <h3>Menú del evento</h3>
+          <textarea class="menuin" id="menuText" placeholder="Pega aquí el menú del evento (o sube el Word arriba)…"></textarea>
+          <div class="menu-actions">
+            <button class="btn" id="btnCross">Cruzar con la planilla</button>
+            <button class="linklike" id="btnSample">Usar el menú de ejemplo de este evento</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Sugerencias para revisar</h3>
+          <div id="crossOut"><div class="cc-empty">Pega o sube el menú y presiona <b>Cruzar con la planilla</b>. Te marco lo que el menú menciona y aparece sin cantidad o con X en la planilla, lo que está bien pedido, y los insumos clave que podrían faltar.</div></div>
+          <div class="note-disc">Son sugerencias automáticas en base a coincidencias de texto: revísalas con criterio antes de comprar o arrendar.</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>Dashboard de fichas de evento · funciona 100% offline una vez cargado · hecho a la medida de tu planilla</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const norm = s => (s==null?"":String(s)).toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[^a-z0-9ñ ]/g," ").replace(/\s+/g," ").trim();
+const STOP = new Set("de la el los las un una y o con sin para por en del al que se su sus tipo aparte detallar muy porfa todo ojala hay si no e".split(" "));
+
+let STATE = { xMode:"pending", data:null, filter:"all", q:"" };
+
+/* ---------- Excel parsing ---------- */
+function classifyQty(q){
+  if(q===null||q===undefined||String(q).trim()==="") return {type:"empty", raw:""};
+  if(typeof q==="number") return {type:"num", value:q, raw:String(q)};
+  let s=String(q).trim();
+  if(/^x+$/i.test(s)) return {type:"x", raw:s};
+  let cleaned=s.replace(/\./g,"").replace(",",".");
+  let n=Number(cleaned);
+  if(!isNaN(n) && /^[\d.,]+$/.test(s)) return {type:"num", value:n, raw:s};
+  return {type:"text", value:s, raw:s};
+}
+
+function parseWorkbook(arrbuf){
+  const wb = XLSX.read(arrbuf,{type:"array"});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const aoa = XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const cell=(r,c)=> (aoa[r] && aoa[r][c]!==undefined)? aoa[r][c] : null;
+  const txt=(r,c)=>{const v=cell(r,c); return v==null?"":String(v).trim();};
+
+  // Event header: scan column B (idx1) for labels, value in C (idx2)
+  const ev={};
+  const labelMap=[["nombre","name"],["fecha","date"],["cantidad de personas","people"],["personas","people"],["tipo de evento","type"]];
+  for(let r=0;r<aoa.length;r++){
+    const b=norm(txt(r,1));
+    for(const [key,prop] of labelMap){
+      if(b.includes(key) && !ev[prop]){ const v=cell(r,2); if(v!=null) ev[prop]=v; }
+    }
+  }
+
+  // Two column blocks. Each: title col, product col, qty col, note col, (tipo col)
+  const sides=[
+    {title:1, prod:2, qty:3, note:4, tipo:null},
+    {title:6, prod:7, qty:8, note:9, tipo:10}
+  ];
+  const items=[];
+  const IGNORE_TITLES=new Set(["listado utensilios eventos"]);
+  const EVENT_KEYS=["nombre evento","fecha evento","cantidad de personas","tipo de evento"];
+  const isEventLabel=s=>{const n=norm(s);return EVENT_KEYS.some(k=>n.includes(k));};
+  // a title is a real section only if a "PRODUCTO" header appears just below it
+  const titleHasTable=(r,prodCol)=>{for(let k=1;k<=3;k++){if(norm(txt(r+k,prodCol))==="producto")return true;}return false;};
+  for(const sd of sides){
+    let section="(sin sección)";
+    for(let r=0;r<aoa.length;r++){
+      if(isEventLabel(txt(r,sd.title))) continue;        // skip event-header rows
+      const tcell=txt(r,sd.title);
+      if(tcell){
+        const nt=norm(tcell);
+        if(!IGNORE_TITLES.has(nt) && nt!=="producto" && nt.length>1 && titleHasTable(r,sd.prod))
+          section=tcell.trim();
+      }
+      const pcell=txt(r,sd.prod);
+      if(!pcell) continue;
+      if(norm(pcell)==="producto") continue;           // header row
+      if(norm(pcell)===norm(section)) continue;          // title echoed as product
+      const cq=classifyQty(cell(r,sd.qty));
+      const note=txt(r,sd.note);
+      const tipo=sd.tipo!=null?txt(r,sd.tipo):"";
+      const fullNote=[note,tipo].filter(Boolean).filter(x=>norm(x)!=="cantidad"&&norm(x)!=="arriendo si no"&&norm(x)!=="si no").join(" · ");
+      items.push({ product:pcell.trim(), section:section.trim(), qty:cq, note:fullNote });
+    }
+  }
+  return {event:ev, items};
+}
+
+/* ---------- effective "needed" given X mode ---------- */
+function isNeeded(it){
+  if(it.qty.type==="num") return true;
+  if(it.qty.type==="text") return !/^no/i.test(it.qty.raw);
+  if(it.qty.type==="x") return STATE.xMode==="needed";
+  return false;
+}
+
+/* ---------- rendering ---------- */
+function renderEvent(ev){
+  const g=(k,d="—")=> ev[k]!=null && ev[k]!=="" ? ev[k] : d;
+  $("#eventBanner").innerHTML=`
+    <div class="ev-main">
+      <span class="lbl">Evento</span>
+      <span class="ev-name">${esc(g("name","Evento sin nombre"))}</span>
+    </div>
+    <div class="ev-cell"><span class="lbl">Fecha</span><span class="ev-val">${esc(g("date"))}</span></div>
+    <div class="ev-cell"><span class="lbl">Personas</span><span class="ev-val big">${esc(g("people"))}</span></div>
+    <div class="ev-cell"><span class="lbl">Tipo</span><span class="ev-val">${esc(g("type"))}</span></div>`;
+}
+
+function renderKpis(items){
+  const sections=new Set(items.map(i=>i.section));
+  const c={num:0,x:0,txt:0,empty:0,note:0};
+  items.forEach(i=>{ c[i.qty.type==="text"?"txt":i.qty.type]++; if(i.note) c.note++; });
+  const needed=items.filter(isNeeded).length;
+  const cards=[
+    {n:items.length,l:"Productos listados",cl:""},
+    {n:sections.size,l:"Secciones",cl:"k-sec"},
+    {n:needed,l:"A considerar (según X)",cl:""},
+    {n:c.num,l:"Con cantidad numérica",cl:"k-num"},
+    {n:c.x,l:"Marcados con X",cl:"k-x"},
+    {n:c.txt,l:"Con medida / nota",cl:"k-txt"},
+  ];
+  $("#kpis").innerHTML=cards.map(k=>`<div class="kpi ${k.cl}"><div class="n">${k.n}</div><div class="l">${k.l}</div></div>`).join("");
+}
+
+function renderBars(items){
+  const map={};
+  items.forEach(i=>{map[i.section]=(map[i.section]||0)+1;});
+  const arr=Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(...arr.map(a=>a[1]),1);
+  $("#barChart").innerHTML=arr.map(([s,n])=>`
+    <div class="barrow">
+      <span class="nm" title="${esc(s)}">${esc(s)}</span>
+      <span class="tr"><span class="fl" style="width:${(n/max*100).toFixed(1)}%"></span></span>
+      <span class="vv">${n}</span>
+    </div>`).join("");
+}
+
+function renderDonut(items){
+  const c={num:0,x:0,txt:0,empty:0};
+  items.forEach(i=>c[i.qty.type==="text"?"txt":i.qty.type]++);
+  const total=items.length||1;
+  const segs=[
+    {k:"Con cantidad",v:c.num,col:"var(--teal)"},
+    {k:"Marcado X",v:c.x,col:"var(--muted2)"},
+    {k:"Medida / nota",v:c.txt,col:"var(--amber)"},
+    {k:"Sin dato",v:c.empty,col:"var(--line2)"},
+  ].filter(s=>s.v>0);
+  let acc=0, stops=[];
+  segs.forEach(s=>{const a=acc/total*360,b=(acc+s.v)/total*360;stops.push(`${s.col} ${a}deg ${b}deg`);acc+=s.v;});
+  $("#donut").style.background=`conic-gradient(${stops.join(",")})`;
+  $("#donutTotal").textContent=items.length;
+  $("#donutLegend").innerHTML=segs.map(s=>`<div class="li"><span class="dot" style="background:${s.col}"></span>${s.k}<b>${s.v}</b></div>`).join("");
+}
+
+function qBadge(q){
+  if(q.type==="num") return `<span class="q-badge q-num">${q.value}</span>`;
+  if(q.type==="x") return `<span class="q-badge q-x">X</span>`;
+  if(q.type==="text") return `<span class="q-badge q-txt">${esc(q.raw)}</span>`;
+  return `<span class="q-badge q-x">—</span>`;
+}
+
+function matchFilter(it){
+  if(STATE.q){ if(!norm(it.product).includes(STATE.q) && !norm(it.section).includes(STATE.q)) return false; }
+  switch(STATE.filter){
+    case "num": return it.qty.type==="num";
+    case "x": return it.qty.type==="x";
+    case "txt": return it.qty.type==="text";
+    case "note": return !!it.note;
+    default: return true;
+  }
+}
+
+function renderTable(items){
+  const filtered=items.filter(matchFilter);
+  $("#itemTotal").textContent=`${filtered.length} de ${items.length} ítems`;
+  const groups={};
+  filtered.forEach(i=>{(groups[i.section]=groups[i.section]||[]).push(i);});
+  const order=Object.keys(groups);
+  if(order.length===0){ $("#tablebox").innerHTML=`<div style="padding:34px;text-align:center;color:var(--muted2)">Sin resultados para este filtro.</div>`; return; }
+  $("#tablebox").innerHTML=order.map((sec,idx)=>`
+    <div class="secgroup ${idx<2||STATE.q||STATE.filter!=='all'?'open':''}">
+      <div class="secbar ${idx<2||STATE.q||STATE.filter!=='all'?'open':''}">
+        <span class="arr">▶</span><span class="sname">${esc(sec)}</span>
+        <span class="scount">${groups[sec].length}</span>
+      </div>
+      <div class="items">
+        ${groups[sec].map(i=>`<div class="item">
+            <span class="pname">${esc(i.product)}</span>
+            <span class="qty">${qBadge(i.qty)}</span>
+            <span class="note">${esc(i.note||"")}</span>
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+  document.querySelectorAll(".secbar").forEach(b=>b.onclick=()=>{
+    b.classList.toggle("open"); b.parentElement.classList.toggle("open");
+  });
+}
+
+function renderAll(){
+  if(!STATE.data) return;
+  renderEvent(STATE.data.event);
+  renderKpis(STATE.data.items);
+  renderBars(STATE.data.items);
+  renderDonut(STATE.data.items);
+  renderTable(STATE.data.items);
+}
+
+/* ---------- Menu cross-check ---------- */
+// Sections relevant for a drinks/glassware cross-check
+const RELEVANT=/bar|liquid|cristal|cuberteria|especia/i;
+// Curated essential concepts: if menu mentions any "menu" word, planilla should have one of "plan" tokens
+const CONCEPTS=[
+  {label:"Copa de martini", menu:["martini"], plan:["martini"]},
+  {label:"Vodka (para Espresso Martini)", menu:["martini","vodka"], plan:["vodka"]},
+  {label:"Café / espresso", menu:["espresso","cafe","martini"], plan:["cafe","cafetera","percolador","espresso"]},
+  {label:"Gin", menu:["gin"], plan:["gin"]},
+  {label:"Copa para gin", menu:["gin"], plan:["copa gin","gin tallada"]},
+  {label:"Tónica", menu:["tonica","tonicas"], plan:["tonica","tonicas"]},
+  {label:"Espumante / champaña", menu:["espumante","champaña","champaña","brut"], plan:["espumante","champaña","chandon","copa de champaña"]},
+  {label:"Pomelo", menu:["pomelo"], plan:["pomelo","syrup de pomelo"]},
+  {label:"Maracuyá", menu:["maracuya"], plan:["maracuya"]},
+  {label:"Pimienta rosada", menu:["pimienta"], plan:["pimienta"]},
+  {label:"Pepino", menu:["pepino"], plan:["pepino"]},
+  {label:"Romero", menu:["romero"], plan:["romero"]},
+  {label:"Canela", menu:["canela"], plan:["canela"]},
+  {label:"Cardamomo", menu:["cardamomo"], plan:["cardamomo"]},
+  {label:"Limón", menu:["limon"], plan:["limon"]},
+  {label:"Mandarina", menu:["mandarina"], plan:["mandarina"]},
+  {label:"Licor de flores de sauco (St. Germain)", menu:["sauco","germain"], plan:["germain","sauco"]},
+  {label:"Bebidas (Coca-Cola, etc.)", menu:["coca","cola"], plan:["coca"]},
+  {label:"Agua con/sin gas", menu:["agua"], plan:["agua","bidones","pelegrino"]},
+];
+
+function crossCheck(menuRaw){
+  const out=$("#crossOut");
+  if(!STATE.data){ out.innerHTML=`<div class="cc-empty">Primero sube la planilla del evento.</div>`; return; }
+  const menuN=" "+norm(menuRaw)+" ";
+  if(!menuN.trim()){ out.innerHTML=`<div class="cc-empty">Pega o sube el menú primero.</div>`; return; }
+  const menuTokens=new Set(menuN.split(" ").filter(w=>w.length>=4 && !STOP.has(w)));
+  ["gin","ron","te","sin"].forEach(w=>{ if(menuN.includes(" "+w+" ")) menuTokens.add(w); });
+
+  const rel=STATE.data.items.filter(i=>RELEVANT.test(norm(i.section)));
+  const okList=[], gapList=[], seen=new Set();
+  rel.forEach(it=>{
+    const ptoks=norm(it.product).split(" ").filter(w=>w.length>=4 && !STOP.has(w));
+    const hit=ptoks.find(t=>menuTokens.has(t));
+    if(!hit) return;
+    const key=norm(it.product);
+    if(seen.has(key)) return; seen.add(key);
+    const rec={product:it.product, section:it.section, qty:it.qty, hit};
+    if(isNeeded(it)) okList.push(rec); else gapList.push(rec);
+  });
+
+  // Essential concepts present in menu but absent/missing in planilla
+  const planAllN=STATE.data.items.map(i=>norm(i.product));
+  const planNeededN=STATE.data.items.filter(isNeeded).map(i=>norm(i.product));
+  const missing=[];
+  CONCEPTS.forEach(c=>{
+    const inMenu=c.menu.some(m=>menuTokens.has(m)||menuN.includes(" "+m+" ")||menuN.includes(m));
+    if(!inMenu) return;
+    const existsNeeded=c.plan.some(p=>planNeededN.some(x=>x.includes(p)));
+    const existsAny=c.plan.some(p=>planAllN.some(x=>x.includes(p)));
+    if(!existsNeeded) missing.push({label:c.label, onlyX:existsAny});
+  });
+
+  let html="";
+  if(gapList.length){
+    html+=block("Mencionado en el menú · sin cantidad o con X","gap",gapList.map(r=>row("gap",r.product,
+      `en "${esc(r.section)}" · marcado ${r.qty.type==="x"?"X":"sin cantidad"} (coincide con «${esc(r.hit)}»)`)).join(""));
+  }
+  if(missing.length){
+    html+=block("Insumos clave del menú que podrían faltar","warn",missing.map(m=>row("warn",m.label,
+      m.onlyX?"aparece en la planilla pero sin cantidad / con X":"no aparece en la planilla")).join(""));
+  }
+  if(okList.length){
+    html+=block("Mencionado en el menú y bien pedido","ok",okList.slice(0,40).map(r=>row("ok",r.product,
+      `${r.qty.type==="num"?r.qty.value+" und":esc(r.qty.raw)} · en "${esc(r.section)}"`)).join(""));
+  }
+  if(!html) html=`<div class="cc-empty">No encontré coincidencias claras entre el menú y las secciones de bar/líquidos/cristalería de la planilla. Revisa que el menú tenga texto y que la planilla tenga esas secciones.</div>`;
+  out.innerHTML=html;
+}
+function block(title,kind,inner){
+  const pill={ok:"pill-ok",gap:"pill-gap",warn:"pill-warn"}[kind];
+  const dot={ok:"dot-ok",gap:"dot-gap",warn:"dot-warn"}[kind];
+  return `<div class="cc-block"><div class="cc-title"><span class="${dot} mk" style="position:static;width:10px;height:10px"></span>${title}</div>${inner}</div>`;
+}
+function row(kind,name,why){
+  const dot={ok:"dot-ok",gap:"dot-gap",warn:"dot-warn"}[kind];
+  return `<div class="cc-row"><span class="mk ${dot}"></span><div><div class="cn">${esc(name)}</div><div class="cw">${why}</div></div></div>`;
+}
+
+const SAMPLE_MENU=`MENU COCTEL TOP SHOP – Jueves 23 de Abril – 60 personas – 19:00 a 23:00 – Casa Costanera -2 tienda topshop
+
+- Mocktail de Mandarina-Peach Rosé / Cherry + Cherry
+- Agua con y sin gas
+- Bebidas: Coca-cola normal, Coca-cola Light, Coca-Cola Zero, Canada dry, Canadry Light y Agua Tónica
+- Espumante Brut
+- Espresso Martini
+- Variadas botellitas de tónicas
+- Gin Bar de Botanicals (pimienta rosada, jugo de pomelo, limón, pepino, romero, canela, estrellas de anís, cardamomo) y ahumados
+
+TRAGOS DE AUTOR
+- Citrus Spritz: cóctel a base de pomelo, limón sutil con toques de maracuyá, licor de flores de sauco y pimienta rosada`;
+
+/* ---------- file handling ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}
+
+function loadXlsx(file){
+  const fr=new FileReader();
+  fr.onload=e=>{
+    try{
+      STATE.data=parseWorkbook(new Uint8Array(e.target.result));
+      $("#placeholder").classList.add("hidden");
+      $("#results").classList.remove("hidden");
+      $("#dropXlsx").classList.add("loaded");
+      const fn=$("#fnameXlsx"); fn.textContent="✓ "+file.name; fn.classList.remove("hidden");
+      renderAll();
+    }catch(err){ alert("No pude leer la planilla: "+err.message); console.error(err); }
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+function loadMenu(file){
+  const setText=t=>{ $("#menuText").value=t.trim();
+    const fn=$("#fnameMenu"); fn.textContent="✓ "+file.name; fn.classList.remove("hidden");
+    $("#dropMenu").classList.add("loaded");
+    if(STATE.data) crossCheck(t);
+  };
+  if(/\.docx$/i.test(file.name)){
+    const fr=new FileReader();
+    fr.onload=e=>{
+      if(!window.mammoth){ alert("No se pudo cargar el lector de Word. Copia y pega el texto del menú."); return; }
+      mammoth.extractRawText({arrayBuffer:e.target.result})
+        .then(r=>setText(r.value))
+        .catch(err=>alert("No pude leer el Word: "+err.message));
+    };
+    fr.readAsArrayBuffer(file);
+  } else {
+    const fr=new FileReader();
+    fr.onload=e=>setText(e.target.result);
+    fr.readAsText(file);
+  }
+}
+
+/* ---------- wiring ---------- */
+$("#fileXlsx").addEventListener("change",e=>{ if(e.target.files[0]) loadXlsx(e.target.files[0]); });
+$("#fileMenu").addEventListener("change",e=>{ if(e.target.files[0]) loadMenu(e.target.files[0]); });
+
+function dnd(drop,handler){
+  ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+  drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) handler(f); });
+}
+dnd($("#dropXlsx"),loadXlsx);
+dnd($("#dropMenu"),loadMenu);
+
+$("#xseg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  STATE.xMode=b.dataset.x;
+  $("#xseg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  renderAll();
+  if($("#menuText").value.trim() && STATE.data) crossCheck($("#menuText").value);
+});
+
+$("#chips").addEventListener("click",e=>{
+  const b=e.target.closest(".chip"); if(!b) return;
+  STATE.filter=b.dataset.f;
+  $("#chips").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));
+  if(STATE.data) renderTable(STATE.data.items);
+});
+$("#search").addEventListener("input",e=>{ STATE.q=norm(e.target.value); if(STATE.data) renderTable(STATE.data.items); });
+
+$("#btnCross").addEventListener("click",()=>crossCheck($("#menuText").value));
+$("#btnSample").addEventListener("click",()=>{ $("#menuText").value=SAMPLE_MENU; if(STATE.data) crossCheck(SAMPLE_MENU); });
+</script>
+</body>
+</html>
